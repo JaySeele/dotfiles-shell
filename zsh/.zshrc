@@ -228,6 +228,13 @@ alias niri='echo "TigerVNC → debian:5900" && lsof -tiTCP:5900 -sTCP:LISTEN >/d
 # --- uv ---
 alias ur='echo "uv run" && uv run'
 
+# --- zellij ---
+alias zj='zellij'
+alias zja='zellij attach'
+alias zjk='zellij kill-session'
+alias zjl='zellij list-sessions'
+alias zjn='zellij -s'
+
 # ------------------------------
 # Function
 # ------------------------------

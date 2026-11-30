@@ -1,0 +1,89 @@
+// ~/.config/zellij/config.kdl  （真身：~/Git/shell/zellij/config.kdl）
+// zellij 0.46.1 · 主题与 kitty 的 Catppuccin-Mocha 对齐
+
+// 主题：固定深色（kitty 侧也是固定 Mocha）。以后用浅色主题改成 theme_dark/theme_light 对。
+theme "catppuccin-mocha"
+
+// ---- UI ----
+// zjstatus 文档要求全局关掉 pane_frames（它会在多 pane 时自己打开，避免与 zellij 每轮事件重置边框冲突）
+pane_frames false
+pane_frame_style "titles" // 0.45+ 新默认：只有标题行；想要整圈边框改 "full"
+ui {
+    pane_frames {
+        rounded_corners true
+        border_style "single"
+    }
+}
+
+// ---- 行为 ----
+default_mode "normal"
+on_quit "ask_detach" // Ctrl q 默认 detach，避免误杀会话
+copy_command "pbcopy" // 覆盖 OSC 52，macOS 剪贴板更稳
+scrollback_editor "nvim"
+session_serialization true // 会话可恢复（默认开启）
+show_startup_tips false  // 需要时 Ctrl o + a 打开 About（含 tips 与键位）
+show_release_notes false
+show_setup_screen false // 配置已写好，跳过首次运行的设置向导（之后可从设置页打开）
+
+// ---- 终端能力（kitty）----
+support_kitty_graphics_protocol true // yazi / icat 图片直出
+support_kitty_keyboard_protocol true
+
+// ---- 新 pane 的环境 ----
+env {
+    EDITOR "nvim"
+    VISUAL "nvim"
+}
+
+// ---- 插件 ----
+plugins {
+    zjstatus location="file:~/.config/zellij/plugins/zjstatus.wasm"
+    forgot location="file:~/.config/zellij/plugins/zellij_forgot.wasm"
+    autolock location="file:~/.config/zellij/plugins/zellij-autolock.wasm"
+    sessionizer location="file:~/.config/zellij/plugins/zellij-sessionizer.wasm"
+    // 按键提示：在布局里占一行（不 pipe 进 zjstatus，避免把 tabs 挤掉）
+    zjhints location="file:~/.config/zellij/plugins/zjhints.wasm" {
+        color_theme "catppuccin-mocha"
+        format_theme "flat"
+        alias_theme "unicode"
+    }
+}
+
+// 后台加载（重启后生效）
+load_plugins {
+    forgot
+    autolock
+}
+
+// ---- 键位（叠加在 default 预设之上，不写 clear-defaults）----
+keybinds {
+    // autolock 锁定时（yazi / nvim / fzf / less 等）也能用 Alt h/l 切 pane / tab，
+    // 不必先按 Ctrl g 解锁
+    shared {
+        bind "Alt h" "Alt Left" { MoveFocusOrTab "Left"; }
+        bind "Alt l" "Alt Right" { MoveFocusOrTab "Right"; }
+    }
+    session {
+        // Ctrl o + h：键位速查
+        bind "h" {
+            LaunchOrFocusPlugin "forgot" {
+                floating true
+                move_to_focused_tab true
+            }
+            SwitchToMode "Normal"
+        }
+    }
+    shared_except "locked" {
+        // Alt s：按目录新建/切回会话（sessionizer）
+        bind "Alt s" {
+            LaunchOrFocusPlugin "sessionizer" {
+                floating true
+                move_to_focused_tab true
+                cwd "/"
+                root_dirs "/Users/soc/Git;/Users/soc/Documents/Code"
+                individual_dirs "/Users/soc/DshWork"
+                session_layout "default"
+            }
+        }
+    }
+}

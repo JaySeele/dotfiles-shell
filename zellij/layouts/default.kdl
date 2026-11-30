@@ -1,0 +1,178 @@
+// ~/.config/zellij/layouts/default.kdl
+// 用户层同名覆盖内置 default：底部用 zjstatus 画状态栏（含 tabs），
+// 并保留内置的 swap layouts（否则 zjstatus 覆盖 default_tab_template 后 Alt+[ / Alt+] 会失效）。
+// 想回到内置 bars：删掉本文件（或改名），config.kdl 不用动。
+
+layout {
+    default_tab_template {
+        children
+        // border_enabled 需要 pane 高度为 2（上方一条分隔线 + 一条内容）
+        pane size=2 borderless=true {
+            plugin location="zjstatus" {
+                format_left   "{mode}#[fg=#89B4FA,bold] {session}"
+                format_center "#[bg=#181825]{tabs}"
+                format_right  "{command_git_branch}{notifications}#[bg=#181825,fg=#6C7086] {datetime}"
+                format_space  "#[bg=#181825]"
+
+                // 状态栏上边界
+                border_enabled  "true"
+                border_char     "─"
+                border_format   "#[fg=#313244]{char}"
+                border_position "top"
+
+                // 单 pane 时隐藏 pane 边框（多 pane 时 zjstatus 会自己打开）
+                hide_frame_for_single_pane "true"
+                pane_frame_style "titles"
+
+                // ---- 模式块（Catppuccin Mocha）----
+                mode_normal        "#[bg=#89B4FA,fg=#1E1E2E,bold] {name} "
+                mode_locked        "#[bg=#F38BA8,fg=#1E1E2E,bold] {name} "
+                mode_pane          "#[bg=#A6E3A1,fg=#1E1E2E,bold] {name} "
+                mode_tab           "#[bg=#CBA6F7,fg=#1E1E2E,bold] {name} "
+                mode_resize        "#[bg=#F9E2AF,fg=#1E1E2E,bold] {name} "
+                mode_scroll        "#[bg=#94E2D5,fg=#1E1E2E,bold] {name} "
+                mode_search        "#[bg=#94E2D5,fg=#1E1E2E,bold] {name} "
+                mode_enter_search  "#[bg=#94E2D5,fg=#1E1E2E,bold] {name} "
+                mode_session       "#[bg=#FAB387,fg=#1E1E2E,bold] {name} "
+                mode_move          "#[bg=#B4BEFE,fg=#1E1E2E,bold] {name} "
+                mode_prompt        "#[bg=#F5C2E7,fg=#1E1E2E,bold] {name} "
+                mode_rename_tab    "#[bg=#89DCEB,fg=#1E1E2E,bold] {name} "
+                mode_rename_pane   "#[bg=#89DCEB,fg=#1E1E2E,bold] {name} "
+                mode_tmux          "#[bg=#F2CDCD,fg=#1E1E2E,bold] {name} "
+                mode_default_to_mode "normal"
+
+                // ---- tabs ----
+                tab_normal   "#[bg=#181825,fg=#6C7086] {index}:{name} "
+                tab_active   "#[bg=#313244,fg=#CDD6F4,bold] {index}:{name} "
+                tab_separator "#[bg=#181825,fg=#313244] | "
+                tab_rename   "#[bg=#89DCEB,fg=#1E1E2E,bold] {index}:{name} "
+                tab_sync_indicator       " <>"
+                tab_fullscreen_indicator " []"
+                tab_floating_indicator   " ⬚"
+
+                // ---- git 分支 ----
+                command_git_branch_command    "git rev-parse --abbrev-ref HEAD"
+                command_git_branch_format     "#[fg=#A6E3A1] {stdout} "
+                command_git_branch_interval   "10"
+                command_git_branch_rendermode "static"
+                command_git_branch_cwd        "{focused_pane_cwd}"
+
+                // ---- 时间 ----
+                datetime          "#[fg=#6C7086] {format}"
+                datetime_format   "%m-%d %H:%M"
+                datetime_timezone "Asia/Shanghai"
+
+                // ---- 通知（zjstatus 自己的 notify 通道，默认隐藏）----
+                notification_format_unread           "#[fg=#F9E2AF] {message}"
+                notification_format_no_notifications ""
+                notification_show_interval           "10"
+
+                // 窗口太窄时按 左>右>中 的优先级隐藏
+                format_hide_on_overlength "true"
+                format_precedence         "lrc"
+            }
+        }
+        // 底部独立一行：当前模式的按键提示（zjhints）
+        pane size=1 borderless=true {
+            plugin location="zjhints"
+        }
+    }
+
+    // ---- 内置 swap layouts（来自 zellij setup --dump-swap-layout default，ui -> tab）----
+    swap_tiled_layout name="vertical" {
+        tab max_panes=5 {
+            pane split_direction="vertical" {
+                pane
+                pane { children; }
+            }
+        }
+        tab max_panes=8 {
+            pane split_direction="vertical" {
+                pane { children; }
+                pane { pane; pane; pane; pane; }
+            }
+        }
+        tab max_panes=12 {
+            pane split_direction="vertical" {
+                pane { children; }
+                pane { pane; pane; pane; pane; }
+                pane { pane; pane; pane; pane; }
+            }
+        }
+    }
+
+    swap_tiled_layout name="horizontal" {
+        tab max_panes=4 {
+            pane
+            pane
+        }
+        tab max_panes=8 {
+            pane {
+                pane split_direction="vertical" { children; }
+                pane split_direction="vertical" { pane; pane; pane; pane; }
+            }
+        }
+        tab max_panes=12 {
+            pane {
+                pane split_direction="vertical" { children; }
+                pane split_direction="vertical" { pane; pane; pane; pane; }
+                pane split_direction="vertical" { pane; pane; pane; pane; }
+            }
+        }
+    }
+
+    swap_tiled_layout name="stacked" {
+        tab min_panes=4 {
+            pane stacked=true { children; }
+        }
+    }
+
+    swap_tiled_layout name="half-stacked" {
+        tab min_panes=5 {
+            pane split_direction="vertical" {
+                pane
+                pane stacked=true { children; }
+            }
+        }
+    }
+
+    swap_floating_layout name="staggered" {
+        floating_panes
+    }
+
+    swap_floating_layout name="enlarged" {
+        floating_panes max_panes=10 {
+            pane { x "5%"; y 1; width "90%"; height "90%"; }
+            pane { x "5%"; y 2; width "90%"; height "90%"; }
+            pane { x "5%"; y 3; width "90%"; height "90%"; }
+            pane { x "5%"; y 4; width "90%"; height "90%"; }
+            pane { x "5%"; y 5; width "90%"; height "90%"; }
+            pane { x "5%"; y 6; width "90%"; height "90%"; }
+            pane { x "5%"; y 7; width "90%"; height "90%"; }
+            pane { x "5%"; y 8; width "90%"; height "90%"; }
+            pane { x "5%"; y 9; width "90%"; height "90%"; }
+            pane { x 10; y 10; width "90%"; height "90%"; }
+        }
+    }
+
+    swap_floating_layout name="spread" {
+        floating_panes max_panes=1 {
+            pane {y "50%"; x "50%"; }
+        }
+        floating_panes max_panes=2 {
+            pane { x "1%"; y "25%"; width "45%"; }
+            pane { x "50%"; y "25%"; width "45%"; }
+        }
+        floating_panes max_panes=3 {
+            pane { y "55%"; width "45%"; height "45%"; }
+            pane { x "1%"; y "1%"; width "45%"; }
+            pane { x "50%"; y "1%"; width "45%"; }
+        }
+        floating_panes max_panes=4 {
+            pane { x "1%"; y "55%"; width "45%"; height "45%"; }
+            pane { x "50%"; y "55%"; width "45%"; height "45%"; }
+            pane { x "1%"; y "1%"; width "45%"; height "45%"; }
+            pane { x "50%"; y "1%"; width "45%"; height "45%"; }
+        }
+    }
+}

@@ -3,3 +3,6 @@
 *.swp
 *.swo
 *~
+
+# zellij 插件二进制（用 zellij/fetch-plugins.sh 按固定版本下载）
+zellij/plugins/*.wasm
