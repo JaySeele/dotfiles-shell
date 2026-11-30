@@ -26,6 +26,9 @@ eval "$(starship init zsh)"
 # PATH
 # ------------------------------
 
+# cargo
+export PATH="$HOME/.cargo/bin:$PATH"
+
 # dsh
 export PATH="$HOME/.dsh/bin:$PATH"
 
@@ -45,6 +48,9 @@ export EDITOR="/opt/homebrew/bin/nvim"
 # obsidian
 export PATH="$PATH:/Applications/Obsidian.app/Contents/MacOS"
 
+# opencode
+export PATH=/Users/soc/.opencode/bin:$PATH
+
 # script
 export PATH="$PATH:$HOME/script"
 
@@ -53,12 +59,12 @@ export PATH="/opt/homebrew/opt/python@3.12/libexec/bin:$PATH"
 export PATH="$PATH:$HOME/.local/bin"
 export PATH="/Library/Frameworks/Python.framework/Versions/3.12/bin:${PATH}"
 
-# sqlmap
-export SQLMAP_OUTPUT="/Users/soc/Documents/Sqlmap/output"
-
 # ------------------------------
 # Environment
 # ------------------------------
+
+# Keep terminal applications colorful even when launched from DSH.
+unset NO_COLOR
 
 # clash proxy (仅在代理处于活动状态时设置，否则curl会超时挂起)
 if lsof -i :7897 -sTCP:LISTEN -t >/dev/null 2>&1; then
@@ -152,7 +158,7 @@ alias la='eza -la --icons --group-directories-first'
 alias ll='eza -lAh --icons --group-directories-first | sed "s/^/   /"'
 alias ls='eza -x --icons --group-directories-first'
 alias lt='eza --tree --icons'
-alias m1='mv ~/Downloads/*.mp4 /Users/soc/Applications/.1/vedios'
+alias m1='mv ~/Downloads/*.mp4 /Users/soc/Applications/.1/vedios && cd /Users/soc/Applications/.1/vedios/'
 alias nv='nvim'
 alias nvz='nvim ~/.config/zsh/.zshrc'
 alias op='open .'
@@ -161,9 +167,8 @@ alias rr='rm -rf'
 alias rra='rm -rf *'
 alias rrd='find . -name ".DS_Store" -type f -delete'
 alias rrg='rm -rf .git'
-alias s='sudo !!'
 alias souz='clear && source ~/.config/zsh/.zshrc'
-alias sql='echo "sqlmap --batch" && unset all_proxy HTTP_PROXY http_proxy HTTPS_PROXY https_proxy && sqlmap --batch'
+alias ss='sudo !!'
 alias targz='tar xzvf'
 alias te='tree'
 alias xf='sudo xattr -rd com.apple.quarantine '
@@ -176,7 +181,6 @@ alias zz='z -'
 alias z1='cd /Users/soc/Applications/.1'
 
 # --- git ---
-alias ga='git status'
 alias gc='git clone'
 alias gf='echo "gitee:" && git push --force-with-lease gitee main && echo "github:" && git push --force-with-lease github main'
 alias gl='git log'
@@ -196,7 +200,7 @@ alias souk='clear && kitten @ load-config'
 alias ssh='kitty +kitten ssh'
 
 # --- lazygit ---
-alias lg='lazygit'
+alias gg='lazygit'
 
 # --- lua ---
 alias lj='echo "luajit" && luajit'
@@ -245,29 +249,56 @@ au() {
     if [[ ! -s "${NVM_DIR:-$HOME/.nvm}/nvm.sh" ]]; then
         echo "⚠️  未找到 nvm（${NVM_DIR:-$HOME/.nvm}），跳过 Node 更新"
     else
-        [[ -n "${NVM_BIN:-}" ]] || lazy_load_nvm
-        cur=$(nvm version 2>/dev/null)
-        # 只能传字面量 current：nvm 发现来源 == 目标版本时直接 exit 4
-        # （"You can't reinstall global packages from the same version"）
-        if [[ "$cur" == v22.* ]]; then
-            # 已在 22 大版本：只做补丁升级，离线或已是最新不算失败
-            nvm install 22 --reinstall-packages-from=current ||
-                echo "⚠️  Node 22 未能升级（可能已是最新或离线），继续使用 $cur"
-        elif [[ "$cur" == v* ]]; then
-            nvm install 22 --reinstall-packages-from=current || failed+=(Node)
+        # 子 shell 隔离：souz 会重复 prepend PATH，把 nvm 的 bin 挤到 /opt/homebrew/bin
+        # 之后，此时 NVM_BIN 仍非空但 PATH 上的 npm 已是 Homebrew 的 —— 直接用会去更新
+        # Homebrew 全局包（dsh-tui 带 workspace: 协议，npm 报 EUNSUPPORTEDPROTOCOL）。
+        # 同时也绝不能改父 shell 的 PATH：dsh 要求 node >=24.9，靠 Homebrew 的 node 26 运行。
+        if (
+            source "${NVM_DIR:-$HOME/.nvm}/nvm.sh" >/dev/null 2>&1 || exit 1
+            nvm use default >/dev/null 2>&1 || exit 1
+            # nvm use 只打印成功、并不总是真正 prepend PATH，显式把 default 的 bin 提到最前
+            nvm_node_bin=$(nvm which default 2>/dev/null)
+            case "$nvm_node_bin" in
+            */node) nvm_node_bin=${nvm_node_bin%/node} ;;
+            *) exit 1 ;;
+            esac
+            export PATH="$nvm_node_bin:$PATH"
+            hash -r 2>/dev/null || rehash 2>/dev/null
+            cur=$(nvm version 2>/dev/null)
+            # 只能传字面量 current：nvm 发现来源 == 目标版本时直接 exit 4
+            # （"You can't reinstall global packages from the same version"）
+            if [[ "$cur" == v22.* ]]; then
+                # 已在 22 大版本：只做补丁升级，离线或已是最新不算失败
+                nvm install 22 --reinstall-packages-from=current ||
+                    echo "⚠️  Node 22 未能升级（可能已是最新或离线），继续使用 $cur"
+            elif [[ "$cur" == v* ]]; then
+                nvm install 22 --reinstall-packages-from=current || exit 2
+            else
+                nvm install 22 || exit 2
+            fi
+            nvm alias default 22 >/dev/null || exit 3
+            npm install -g npm@latest || exit 4
+            echo "📦 全局包可更新情况（已跳过 @deepseek-ai/*、npm、corepack）："
+            npm outdated -g 2>/dev/null | grep -v -e '^@deepseek-ai/' -e '^corepack' || true
+            # parseable 输出取 /node_modules/ 之后的目录名；空输出时数组为空
+            # corepack 随 Node 版本自带，且 npm update -g 会重建整个全局依赖树（曾刷出
+            # 上万条 ERESOLVE），所以排除，交由 nvm install 一并更新
+            pkgs=(${(f)"$(npm ls -g --depth=0 --parseable 2>/dev/null | sed -n 's#^.*/node_modules/##p' | grep -v '^@deepseek-ai/' | grep -v '^npm$' | grep -v '^corepack$')"})
+            if ((${#pkgs[@]})); then
+                npm update -g "${pkgs[@]}" || exit 5
+            fi
+            echo "ℹ️  Node: $(node -v 2>/dev/null), npm: $(npm -v 2>/dev/null)"
+        ); then
+            :
         else
-            nvm install 22 || failed+=(Node)
+            case $? in
+            2) failed+=(Node) ;;
+            3) failed+=(Node-default) ;;
+            4) failed+=(npm) ;;
+            5) failed+=(npm-globals) ;;
+            *) failed+=(nvm) ;;
+            esac
         fi
-        nvm alias default 22 >/dev/null || failed+=(Node-default)
-        npm install -g npm@latest || failed+=(npm)
-        echo "📦 全局包可更新情况（已跳过 @deepseek-ai/*）："
-        npm outdated -g 2>/dev/null | grep -v '^@deepseek-ai/' || true
-        # parseable 输出取 /node_modules/ 之后的目录名；空输出时数组为空
-        pkgs=(${(f)"$(npm ls -g --depth=0 --parseable 2>/dev/null | sed -n 's#^.*/node_modules/##p' | grep -v '^@deepseek-ai/' | grep -v '^npm$')"})
-        if ((${#pkgs[@]})); then
-            npm update -g "${pkgs[@]}" || failed+=(npm-globals)
-        fi
-        echo "ℹ️  Node: $(node -v 2>/dev/null), npm: $(npm -v 2>/dev/null)"
     fi
     echo "----------------------------------------"
     echo ""
@@ -379,6 +410,69 @@ dshup() {
         fi
     fi
     echo "ℹ️  重启 dsh web / 桌面版后新版本生效"
+}
+
+# git 状态 + 逐个远端的领先/落后对比（gitee、github，或只有其中一个的仓库都适用；
+# 远端列表自动从 `git remote` 读取，没配远端或名字不叫 gitee/github 也不会出错）
+# 用法：gs        直接显示（读本地缓存，毫秒级）
+#       gs -f     先 fetch 所有远端再显示（网络慢，约数秒）
+#       gs ...    其余参数原样传给 git status，如 gs -uno
+# 旧版本 gs 是 alias：重载配置时先清掉，否则 zsh 解析 `gs() {` 会做别名展开报 parse error，
+# 或让残留的别名继续遮蔽函数。用 function 关键字定义，本身也能免掉解析期展开。
+unalias gs 2>/dev/null
+function gs {
+    if ! git rev-parse --git-dir >/dev/null 2>&1; then
+        print -u2 "gs: 当前目录不是 git 仓库"
+        return 1
+    fi
+
+    local do_fetch=0 arg
+    local -a args=()
+    for arg in "$@"; do
+        case $arg in
+        -f | --fetch) do_fetch=1 ;;
+        *) args+=("$arg") ;;
+        esac
+    done
+
+    local tag="缓存，gs -f 可先拉取"
+    if ((do_fetch)); then
+        if git fetch --all --prune --quiet 2>/dev/null; then
+            tag="已 fetch"
+        else
+            print "⚠️  fetch 失败（离线？），下面是本地缓存"
+        fi
+    fi
+
+    git status -sb "${args[@]}"
+
+    local branch
+    branch=$(git branch --show-current)
+    if [[ -z $branch ]]; then
+        print "\n（detached HEAD，跳过远端对比）"
+        return 0
+    fi
+
+    local -a remotes=(${(f)"$(git remote)"})
+    if ((!${#remotes})); then
+        print "\n（未配置任何远端）"
+        return 0
+    fi
+
+    print "\n远端同步（$branch）[$tag]:"
+    local r line ahead behind mark
+    for r in $remotes; do
+        if ! git rev-parse --verify --quiet "refs/remotes/$r/$branch" >/dev/null; then
+            printf "  %-8s 无 %s 分支\n" "$r" "$branch"
+            continue
+        fi
+        line=$(git rev-list --left-right --count "refs/remotes/$r/$branch...HEAD")
+        behind=${line%%[[:space:]]*}
+        ahead=${line##*[[:space:]]}
+        mark=""
+        ((ahead == 0 && behind == 0)) && mark="  ✓ 一致"
+        printf "  %-8s ahead %-3d behind %-3d%s\n" "$r" "$ahead" "$behind" "$mark"
+    done
 }
 
 # 逐行包成斜体（kitty 的 italic_font）；每遇 \e[0m 重置后重新开启斜体，
