@@ -29,9 +29,6 @@ eval "$(starship init zsh)"
 # cargo
 export PATH="$HOME/.cargo/bin:$PATH"
 
-# dsh
-export PATH="$HOME/.dsh/bin:$PATH"
-
 # homebrew
 export PATH="/opt/homebrew/bin:$PATH"
 
@@ -216,8 +213,9 @@ alias imgo="echo \"immich-go upload\" && immich-go upload from-folder -s http://
 alias musicsyn="echo \"rsync musicn\" && rsync -avz -e \"ssh -p 2222\" soc@100.67.58.98:~/docker/musicn/data/ ~/Music/musicn/"
 
 # --- rust ---
-alias cn='echo "cargo new" && cargo new'
-alias cr='echo "cargo run" && cargo run'
+alias rc='echo "cargo check" && cargo check'
+alias rn='echo "cargo new" && cargo new'
+alias ru='echo "cargo run" && cargo run'
 
 # --- ssh ---
 alias de='echo "ssh debian" && ssh debian'
@@ -239,27 +237,34 @@ alias zjn='zellij -s'
 # Function
 # ------------------------------
 
-# 一键全量更新：Homebrew（复用 brewba，即 ba 的实现）→ Node/nvm 全局包 → dsh 核心
+# 一键全量更新：Homebrew（复用 brewba，即 ba 的实现）→ Node/nvm 全局包
 # 单步失败不中断，末尾汇总；有失败步骤时返回非 0
+# （dsh CLI 已于 2026-12-04 卸载，原先的 [3/3] dsh 步骤与 dshup() 一并移除）
 au() {
     setopt localoptions pipefail
     local cur
     local -a failed=()
     local -a pkgs
 
-    echo "🍺 [1/3] 更新 Homebrew（系统工具和依赖）..."
+    echo "🍺 [1/2] 更新 Homebrew（系统工具和依赖）..."
     brewba || failed+=(Homebrew)
+    # brew 换代 bottle 后偶尔会留下链接错位（2026-12-05：本地 tap 把 llhttp 钉在 9.4.1，
+    # 而 node/libgit2 已按 9.5.0 重建，两个都起不来）。这里只提示，让 Homebrew 的 node
+    # 坏掉时不再静默（dst / dsh-tui 靠它运行）。
+    if [[ -x /opt/homebrew/bin/node ]] && ! /opt/homebrew/bin/node -v >/dev/null 2>&1; then
+        print -u2 "⚠️  Homebrew 的 node 起不来（依赖链接错位？），可试：brew reinstall node"
+        failed+=(Homebrew-node)
+    fi
     echo "----------------------------------------"
     echo ""
 
-    echo "🟢 [2/3] 更新 Node.js (nvm) 和 nvm 全局包（已排除 dsh，交 [3/3] 处理）..."
+    echo "🟢 [2/2] 更新 Node.js (nvm) 和 nvm 全局包..."
     if [[ ! -s "${NVM_DIR:-$HOME/.nvm}/nvm.sh" ]]; then
         echo "⚠️  未找到 nvm（${NVM_DIR:-$HOME/.nvm}），跳过 Node 更新"
     else
         # 子 shell 隔离：souz 会重复 prepend PATH，把 nvm 的 bin 挤到 /opt/homebrew/bin
         # 之后，此时 NVM_BIN 仍非空但 PATH 上的 npm 已是 Homebrew 的 —— 直接用会去更新
-        # Homebrew 全局包（dsh-tui 带 workspace: 协议，npm 报 EUNSUPPORTEDPROTOCOL）。
-        # 同时也绝不能改父 shell 的 PATH：dsh 要求 node >=24.9，靠 Homebrew 的 node 26 运行。
+        # Homebrew 的全局包。也不能改父 shell 的 PATH。
         if (
             source "${NVM_DIR:-$HOME/.nvm}/nvm.sh" >/dev/null 2>&1 || exit 1
             nvm use default >/dev/null 2>&1 || exit 1
@@ -285,7 +290,9 @@ au() {
             fi
             nvm alias default 22 >/dev/null || exit 3
             npm install -g npm@latest || exit 4
-            echo "📦 全局包可更新情况（已跳过 @deepseek-ai/*、npm、corepack）："
+            # @deepseek-ai/* 是已卸载的 dsh CLI，留着过滤是防止被旧版本 nvm 的全局包
+            # 重新带回 PATH（2026-12-04 明确不再装 dsh CLI）
+            echo "📦 全局包可更新情况（已跳过 npm、corepack、@deepseek-ai/*）："
             npm outdated -g 2>/dev/null | grep -v -e '^@deepseek-ai/' -e '^corepack' || true
             # parseable 输出取 /node_modules/ 之后的目录名；空输出时数组为空
             # corepack 随 Node 版本自带，且 npm update -g 会重建整个全局依赖树（曾刷出
@@ -307,11 +314,6 @@ au() {
             esac
         fi
     fi
-    echo "----------------------------------------"
-    echo ""
-
-    echo "🔍 [3/3] 检查并自动更新 dsh..."
-    dshup || failed+=(dsh)
     echo "----------------------------------------"
     echo ""
 
@@ -362,61 +364,6 @@ dlpull() {
     local dest="${2:-$HOME/Downloads/debian-pull/}"
     mkdir -p "$dest"
     rsync -avzPs "debian-home:$src" "$dest"
-}
-
-# 检查并更新 dsh 核心（装在 /opt/homebrew 前缀的 npm 全局包）
-# 必须用 /opt/homebrew/bin/npm：nvm 的 npm 会把新版装进 nvm 前缀，PATH 上那份不动
-dshup() {
-    setopt localoptions pipefail
-    local npm_bin=/opt/homebrew/bin/npm
-    local root pkg cur latest path_dsh path_ver
-    if [[ ! -x "$npm_bin" ]]; then
-        print -u2 "⚠️  未找到 $npm_bin（Homebrew 的 node/npm 装了吗？）"
-        return 1
-    fi
-
-    root=$("$npm_bin" root -g 2>/dev/null)
-    # 只认 Homebrew 前缀：换成 nvm 的 npm 会把新版装进 nvm 前缀，PATH 上那份 dsh 不会变
-    if [[ "$root" != /opt/homebrew/lib/node_modules ]]; then
-        print -u2 "⚠️  npm root -g = ${root:-未知}，不是 Homebrew 前缀，已停止"
-        return 1
-    fi
-    pkg="$root/@deepseek-ai/dsh/package.json"
-    if [[ ! -r "$pkg" ]]; then
-        print -u2 "⚠️  未找到 dsh 的 npm 全局安装（$pkg）"
-        return 1
-    fi
-
-    cur=$(grep -m1 '"version"' "$pkg" | sed -n 's/.*"version": *"\([^"]*\)".*/\1/p')
-    latest=$("$npm_bin" view @deepseek-ai/dsh version 2>/dev/null)
-    if [[ -z "$latest" ]]; then
-        print -u2 "⚠️  无法获取最新版本（检查网络/代理）"
-        return 1
-    fi
-
-    if [[ "$cur" == "$latest" ]]; then
-        echo "✅ dsh 已是最新 ($cur)"
-    else
-        echo "⬆️  发现新版: $latest（当前 ${cur:-未知}），依赖较多，约需 1-3 分钟..."
-        if ! "$npm_bin" install -g \
-            --allow-scripts=@deepseek-ai/dsh-subprocess-local,koffi,node-pty,@google/genai,protobufjs \
-            @deepseek-ai/dsh@latest; then
-            print -u2 "⚠️  dsh 更新失败"
-            return 1
-        fi
-        cur=$(grep -m1 '"version"' "$pkg" | sed -n 's/.*"version": *"\([^"]*\)".*/\1/p')
-        echo "✅ 更新完成: ${cur:-未知}"
-    fi
-
-    # nvm 加载后 PATH 上前缀是 nvm 的 bin，里面的旧 dsh 会遮住刚更新的这份
-    path_dsh=$(whence -p dsh 2>/dev/null)
-    if [[ -n "$path_dsh" && "$path_dsh" != /opt/homebrew/bin/dsh ]]; then
-        path_ver=$("$path_dsh" --version 2>/dev/null)
-        if [[ "$path_ver" != "$cur" ]]; then
-            echo "⚠️  PATH 上的 dsh 是 $path_dsh（${path_ver:-未知}），与 Homebrew 版 $cur 不一致，旧副本会遮住新版"
-        fi
-    fi
-    echo "ℹ️  重启 dsh web / 桌面版后新版本生效"
 }
 
 # git 状态 + 逐个远端的领先/落后对比（gitee、github，或只有其中一个的仓库都适用；
