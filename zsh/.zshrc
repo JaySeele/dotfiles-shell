@@ -221,7 +221,7 @@ alias ru='echo "cargo run" && cargo run'
 alias de='echo "ssh debian" && ssh debian'
 alias dlm3u8='echo "ssh debian: dl-m3u8" && ssh soc@100.67.58.98 "/home/soc/bin/dl-m3u8"'
 alias geta='echo "scp debian: ~/downloads/aria2/" && scp soc@100.67.58.98:/home/soc/downloads/aria2/'
-alias niri='echo "TigerVNC → debian:5900" && lsof -tiTCP:5900 -sTCP:LISTEN >/dev/null 2>&1 || ssh -f -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -L 5900:127.0.0.1:5900 -p 2222 soc@100.67.58.98; nohup /Applications/TigerVNC.app/Contents/MacOS/vncviewer -FullScreen -FullScreenMode=Current 127.0.0.1:5900 >/dev/null 2>&1 &'
+alias niri='ssh -p 2222 soc@100.67.58.98 "zsh -ic vnc-fit" >/dev/null 2>&1 || true; echo "TigerVNC → debian:5900"; lsof -tiTCP:5900 -sTCP:LISTEN >/dev/null 2>&1 || ssh -f -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -L 5900:127.0.0.1:5900 -p 2222 soc@100.67.58.98; open -a /Applications/TigerVNC.app --args -FullScreen -FullScreenMode=Current 127.0.0.1:5900'
 
 # --- uv ---
 alias ur='echo "uv run" && uv run'
@@ -366,6 +366,21 @@ dlpull() {
     rsync -avzPs "debian-home:$src" "$dest"
 }
 
+# 从 Debian 拉文件/目录到 Mac（断点续传，断了重跑同一条命令）
+# 用法：dr <debian 路径> [本地目录]   默认落在 ~/Downloads/
+# 走 ssh config 的 debian 主机（端口 2222 + 密钥）；源路径带尾斜杠则只拷目录内容
+dr() {
+    if (($# < 1)); then
+        print -u2 "用法：dr <debian 路径> [本地目录，默认 ~/Downloads/]"
+        return 1
+    fi
+    local dest="${2:-$HOME/Downloads}"
+    mkdir -p "$dest" || return 1
+    # --no-owner/--no-group：两台机器 uid/gid 不同，保留会刷 chgrp 失败
+    rsync -ah --no-owner --no-group --partial --inplace --info=progress2 --mkpath \
+        -e "ssh -o Compression=no" "debian:$1" "$dest"
+}
+
 # git 状态 + 逐个远端的领先/落后对比（gitee、github，或只有其中一个的仓库都适用；
 # 远端列表自动从 `git remote` 读取，没配远端或名字不叫 gitee/github 也不会出错）
 # 用法：gs        直接显示（读本地缓存，毫秒级）
@@ -437,6 +452,19 @@ italicize() {
     else
         cat
     fi
+}
+
+# 把文件/目录推到 Debian（断点续传，断了重跑同一条命令）
+# 用法：pr <本地路径> [debian 目录]   默认落到 /home/soc/Downloads/
+# 远端目录不存在会自动建（--mkpath）；本地路径带尾斜杠则只拷目录内容
+pr() {
+    if (($# < 1)); then
+        print -u2 "用法：pr <本地路径> [debian 目录，默认 /home/soc/Downloads/]"
+        return 1
+    fi
+    local dest="${2:-/home/soc/Downloads}"
+    rsync -ah --no-owner --no-group --partial --inplace --info=progress2 --mkpath \
+        -e "ssh -o Compression=no" "$1" "debian:$dest"
 }
 
 # 让 sudo 支持 alias 展开
