@@ -63,6 +63,9 @@ export PATH="/Library/Frameworks/Python.framework/Versions/3.12/bin:${PATH}"
 # Keep terminal applications colorful even when launched from DSH.
 unset NO_COLOR
 
+# bat
+export BAT_THEME="Catppuccin Mocha"
+
 # clash proxy (仅在代理处于活动状态时设置，否则curl会超时挂起)
 # 用 nc 探测端口：Clash Verge 的核心 verge-mihomo 以 root 运行，普通用户 lsof 看不到它的监听 socket
 if nc -z -G 1 127.0.0.1 7897 >/dev/null 2>&1; then
@@ -144,6 +147,7 @@ eval "$(zoxide init zsh)"
 # --- system ---
 alias a='yazi'
 alias c='clear'
+alias cat='bat'
 alias ch='rr ~/.thumbnails ~/.adobe ~/.ntfstool ~/.playwright-* ~/.dart-tool ~/.immich-photos-sync.log ~/.zsh-defer ~/Temp ~/.zcompdump* 2>/dev/null; echo "✅ 已清理无用缓存"'
 alias cls='clear'
 alias cp='cp -r'
