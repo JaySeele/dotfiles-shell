@@ -64,7 +64,8 @@ export PATH="/Library/Frameworks/Python.framework/Versions/3.12/bin:${PATH}"
 unset NO_COLOR
 
 # clash proxy (仅在代理处于活动状态时设置，否则curl会超时挂起)
-if lsof -i :7897 -sTCP:LISTEN -t >/dev/null 2>&1; then
+# 用 nc 探测端口：Clash Verge 的核心 verge-mihomo 以 root 运行，普通用户 lsof 看不到它的监听 socket
+if nc -z -G 1 127.0.0.1 7897 >/dev/null 2>&1; then
     export https_proxy=http://127.0.0.1:7897
     export http_proxy=http://127.0.0.1:7897
     export all_proxy=socks5://127.0.0.1:7897
@@ -339,15 +340,24 @@ bilia() {
 }
 
 # ba 的实现：brew update / upgrade / cleanup；输出逐行转斜体（终端下强制彩色）
+# 三步各自算账：update 失败（多为第三方 tap 的 git fetch 抖动）不再连坐 upgrade/cleanup
 brewba() {
     setopt localoptions pipefail
     local -a hb=(brew)
+    local -a failed=()
     [[ -t 1 ]] && hb=(env HOMEBREW_COLOR=1 brew)
-    {
-        "${hb[@]}" update &&
-            ("${hb[@]}" upgrade 2>&1 | awk 'BEGIN{f=0} /Warning: Not upgrading [0-9]* pinned packages:/{f=1} {if(!f) print}') &&
-            "${hb[@]}" cleanup
-    } 2>&1 | italicize
+    if ! "${hb[@]}" update 2>&1 | italicize; then
+        # 等上一轮的 update 锁释放，否则重试会撞上 "Another `brew update` process is already running"
+        sleep 2
+        print -u2 "⚠️  brew update 失败（常见于 GitHub tap 的 fetch 抖动），重试一次..."
+        "${hb[@]}" update 2>&1 | italicize || failed+=(update)
+    fi
+    ("${hb[@]}" upgrade 2>&1 | awk 'BEGIN{f=0} /Warning: Not upgrading [0-9]* pinned packages:/{f=1} {if(!f) print}') | italicize || failed+=(upgrade)
+    "${hb[@]}" cleanup 2>&1 | italicize || failed+=(cleanup)
+    if ((${#failed[@]})); then
+        print -u2 "⚠️  brew 未成功的步骤: ${(j: / :)failed}"
+        return 1
+    fi
 }
 
 # 列出 Debian 远程目录文件（方便复制确切文件名）
