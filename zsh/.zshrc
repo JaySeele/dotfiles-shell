@@ -229,6 +229,7 @@ alias ur='echo "uv run" && uv run'
 # --- zellij ---
 alias zj='zellij'
 alias zja='zellij attach'
+alias zjd='zellij delete-session'
 alias zjk='zellij kill-session'
 alias zjl='zellij list-sessions'
 alias zjn='zellij -s'
