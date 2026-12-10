@@ -218,9 +218,9 @@ alias imgo="echo \"immich-go upload\" && immich-go upload from-folder -s http://
 alias musicsyn="echo \"rsync musicn\" && rsync -avz -e \"ssh -p 2222\" soc@100.67.58.98:~/docker/musicn/data/ ~/Music/musicn/"
 
 # --- rust ---
-alias rc='echo "cargo check" && cargo check'
-alias rn='echo "cargo new" && cargo new'
-alias ru='echo "cargo run" && cargo run'
+alias carc='echo "cargo check" && cargo check'
+alias carn='echo "cargo new" && cargo new'
+alias caru='echo "cargo run" && cargo run'
 
 # --- ssh ---
 alias de='echo "ssh debian" && ssh debian'
