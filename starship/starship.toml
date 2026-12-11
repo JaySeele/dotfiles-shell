@@ -10,6 +10,7 @@ add_newline = true
 # 行1: 路径 git 语言图标+版本 ...fill... 耗时 时间
 # 行2: 输入符
 format = """
+$env_var\
 $directory\
 $git_branch\
 $git_status\
@@ -32,10 +33,18 @@ symbol = " "
 # === Directory ===
 [directory]
 style = "fg:#FFDEAD"
-format = "[\ue635Mac: $path ]($style)"
+format = "[$path ]($style)"
 truncation_length = 0
 truncate_to_repo = false
 # home_symbol = "/Users/soc"
+
+# === OS 标签 ===
+# 提示符里的 Mac / Debian：OS_LABEL 由各自 .zshrc 设置（Mac 侧 "Mac"，Debian 侧 "Debian"）
+# 用 env_var 而不是 custom，因为 custom 只有一个槽位，已经被下面的 disk 占用
+[env_var]
+variable = "OS_LABEL"
+format = "[\ue635$env_value: ]($style)"
+style = "fg:#FFDEAD"
 
 # === Disk ===
 # 提示符里的硬盘占用，口径与 fastfetch 的 Disk 一致：used / (used + avail)

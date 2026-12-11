@@ -1,20 +1,74 @@
 #!/bin/sh
-# 把本仓库里的应用目录软链到 ~/.config（幂等，重复运行安全）
+# 按 OS 把本仓配置链到 ~/.config 和 $HOME。
+#
+#   Darwin → MacConfig/     Linux → DebianConfig/
+#   两台共用 → kitty/ fastfetch/ starship/ lazygit/
+#
+# 幂等：已存在且指向正确的软链打印 ok；指向别处会 relink；目标位置是真目录/真文件则 skip，绝不覆盖。
 set -eu
 repo_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-for src in "$repo_dir"/*/; do
-  app=$(basename "$src")
-  [ -d "$src" ] || continue
-  link="$HOME/.config/$app"
-  if [ -L "$link" ]; then
-    printf 'ok    %s -> %s\n' "$link" "$(readlink "$link")"
-  elif [ -e "$link" ]; then
-    printf 'skip  %s 已存在且不是软链，跳过\n' "$link"
+
+os=$(uname -s)
+case "$os" in
+  Darwin) cfg=MacConfig ;;
+  Linux)  cfg=DebianConfig ;;
+  *) printf 'unsupported OS: %s\n' "$os" >&2; exit 1 ;;
+esac
+
+link_to() {
+  target=$1
+  source=$2
+  if [ -L "$target" ]; then
+    if [ "$(readlink "$target")" = "$source" ]; then
+      printf 'ok     %s\n' "$target"
+    else
+      ln -sfn "$source" "$target"
+      printf 'relink %s -> %s\n' "$target" "$source"
+    fi
+  elif [ -e "$target" ]; then
+    printf 'skip   %s 已存在且不是软链（先备份/移走再重跑）\n' "$target"
   else
-    ln -s "$src" "$link"
-    printf 'link  %s -> %s\n' "$link" "$src"
+    mkdir -p "$(dirname -- "$target")"
+    ln -s "$source" "$target"
+    printf 'link   %s -> %s\n' "$target" "$source"
   fi
-done
+}
+
+# 仓内按机器生成的入口（已 gitignore；换机或换 OS 后重跑本脚本即可）
+gen_link() {
+  ln -sfn "$2" "$1"
+  printf 'gen    %s -> %s\n' "$1" "$2"
+}
+
+# 1) 按 OS 分家的配置
+link_to "$HOME/.config/zsh"    "$repo_dir/$cfg/zsh"
+link_to "$HOME/.config/zellij" "$repo_dir/$cfg/zellij"
+
+# 2) 两台共用的配置
+link_to "$HOME/.config/kitty"         "$repo_dir/kitty"
+link_to "$HOME/.config/fastfetch"     "$repo_dir/fastfetch"
+link_to "$HOME/.config/lazygit"       "$repo_dir/lazygit"
+link_to "$HOME/.config/starship.toml" "$repo_dir/starship/starship.toml"
+
+# 3) 登录 shell 的入口（ZDOTDIR 等）；目标已有真文件时只提示，不覆盖
+link_to "$HOME/.zprofile" "$repo_dir/$cfg/home/.zprofile"
+if [ "$cfg" = DebianConfig ]; then
+  link_to "$HOME/.zshenv" "$repo_dir/DebianConfig/home/.zshenv"
+fi
+
+# 4) 平台覆盖文件：kitty / fastfetch 没有条件语法，用生成软链按 OS 选择
+case "$cfg" in
+  MacConfig)    gen_link "$repo_dir/kitty/platform.conf" "../MacConfig/kitty/kitty-macos.conf" ;;
+  DebianConfig) gen_link "$repo_dir/kitty/platform.conf" "../DebianConfig/kitty/kitty-linux.conf" ;;
+esac
+gen_link "$repo_dir/fastfetch/logo.png" "../$cfg/fastfetch/logo.png"
+
+# 5) 旧版遗留：~/.config/starship 目录链没有用（starship 读的是 ~/.config/starship.toml）
+if [ -e "$HOME/.config/starship" ] || [ -L "$HOME/.config/starship" ]; then
+  printf 'note   ~/.config/starship 是旧目录链，starship 实际读 ~/.config/starship.toml；可删：rm ~/.config/starship\n'
+fi
+
+# 6) 字体检查
 if [ -x "$repo_dir/kitty/font/install.sh" ] && ! "$repo_dir/kitty/font/install.sh" --check >/dev/null 2>&1; then
-  printf 'warn  字体缺失，运行 %s/kitty/font/install.sh 安装\n' "$repo_dir"
+  printf 'warn   字体缺失，运行 %s/kitty/font/install.sh 安装\n' "$repo_dir"
 fi

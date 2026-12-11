@@ -4,5 +4,9 @@
 *.swo
 *~
 
-# zellij 插件二进制（用 zellij/fetch-plugins.sh 按固定版本下载）
-zellij/plugins/*.wasm
+# install.sh 按 OS 生成的入口（每台机器不同，不跟踪）
+kitty/platform.conf
+fastfetch/logo.png
+
+# zellij 插件二进制（用 MacConfig/zellij/fetch-plugins.sh 按固定版本下载）
+MacConfig/zellij/plugins/*.wasm

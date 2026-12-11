@@ -2,38 +2,107 @@
 
 zsh · starship · kitty · zellij · fastfetch · lazygit
 
+两台机器共用一份仓库，但配置按"是否真的因系统而异"分成三层：
+
+```
+共用（两台都链）        按 OS 分家（只链对应系统）        按机器生成（gitignore）
+kitty/                  MacConfig/  DebianConfig/          kitty/platform.conf
+fastfetch/              ├── home/   ├── home/              fastfetch/logo.png
+starship/               ├── zsh/    ├── zsh/               MacConfig/zellij/plugins/
+lazygit/                ├── kitty/  ├── kitty/
+install.sh              ├── fastfetch/ ├── fastfetch/
+                        └── zellij/ └── zellij/
+```
+
 ## 安装 / 重建软链
 
-```bash
-~/Git/shell/install.sh
-```
-
-幂等：已存在的软链打印 `ok`，目标位置是真目录则打印 `skip`（不会覆盖）。
-
-## zellij（0.46+）
-
-- 主题 `catppuccin-mocha` + zjstatus 状态栏 + zjhints 按键提示行，布局在 `zellij/layouts/default.kdl`
-- 底部两行：上面一行是 zjstatus（模式/会话/tabs/git/时间），下面一行是当前模式的按键提示（zjhints）
-- 插件（zjstatus / autolock / sessionizer / forgot / zjhints）**不入库**，首次或换机跑一次：
+在仓库根目录执行：
 
 ```bash
-~/Git/shell/zellij/fetch-plugins.sh          # 已存在会跳过；--force 重下
+./install.sh
 ```
 
-- 升级 zellij 后插件要跟着换版本：改 `fetch-plugins.sh` 里的 URL → 跑 `--force` → 清缓存 `rm -rf ~/Library/Caches/org.Zellij-Contributors.Zellij`（会撤销授权，需重新按 `y`）
-- 别名：`zj`（新会话）/ `zjn <名字>`（新建命名会话）/ `zja <名字>`（连接，裸 `zja` 列会话）/ `zjl`（列会话）/ `zjk`（杀会话）
-- 锁定时（yazi / nvim / fzf 等）`Alt h` `Alt l` 仍可直接切 pane/tab，不用先 `Ctrl g`（绑定在 keybinds 的 `shared` 里）
-- 想只留一行状态栏：删掉布局里 zjhints 的 `pane size=1 borderless=true { plugin location="zjhints" }`
-- 想用回内置状态栏：删 `zellij/layouts/default.kdl`（或在 `config.kdl` 里改 `pane_frames true`）
+脚本用 `uname -s` 自动选择 `MacConfig/`（Darwin）或 `DebianConfig/`（Linux），然后建这些链：
+
+| 目标 | 源 |
+| --- | --- |
+| `~/.config/zsh` | `MacConfig/zsh` 或 `DebianConfig/zsh` |
+| `~/.config/zellij` | `MacConfig/zellij` 或 `DebianConfig/zellij` |
+| `~/.config/kitty` | `kitty/` |
+| `~/.config/fastfetch` | `fastfetch/` |
+| `~/.config/lazygit` | `lazygit/` |
+| `~/.config/starship.toml` | `starship/starship.toml` |
+| `~/.zprofile` | `MacConfig/home/.zprofile` 或 `DebianConfig/home/.zprofile` |
+| `~/.zshenv`（仅 Debian） | `DebianConfig/home/.zshenv` |
+
+另外会生成两个**不入库**的入口（换机/换 OS 后重跑脚本即可）：
+
+- `kitty/platform.conf` → `MacConfig/kitty/kitty-macos.conf` 或 `DebianConfig/kitty/kitty-linux.conf`
+- `fastfetch/logo.png` → `MacConfig/fastfetch/logo.png` 或 `DebianConfig/fastfetch/logo.png`
+
+幂等：已存在的软链打印 `ok`，指向别处会 `relink`；目标位置是真目录/真文件则 `skip`，绝不覆盖（先备份/移走再重跑）。
+
+> **首次安装必须先跑 `install.sh`**：`kitty.conf` 末尾 `include platform.conf`，缺这个文件 kitty 会报错；`~/.config/zsh/.zshrc` 也是整目录链到 OS 目录后才存在。
+
+## zsh
+
+两台各一份完整的 `.zshrc`，不再尝试合并：
+
+- `MacConfig/zsh/.zshrc`：Homebrew、`/Applications`、kitty/lazygit/rsync 等 Mac 区块。
+- `DebianConfig/zsh/.zshrc`：pyenv、apt、docker、niri、dsh 等 Debian 区块。
+
+两份都从 `secrets.zsh` 读密钥：
+
+```bash
+# ~/.config/zsh/secrets.zsh（即 MacConfig/zsh 或 DebianConfig/zsh 下，已 gitignore，权限 600）
+export DEEPSEEK_API_KEY="..."
+export KIMI_API_KEY="..."
+export MIMO_API_KEY="..."
+export OPENCODE_GO_API_KEY="..."
+export QWEN_API_KEY="..."
+```
+
+`OS_LABEL` 在各自 `.zshrc` 里设置（`Mac` / `Debian`），供 starship 的 `[env_var]` 模块显示。
+
+登录入口 `~/.zprofile`（Mac / Debian）与 `~/.zshenv`（仅 Debian）也由本仓管理，负责设置 `ZDOTDIR`；Debian 的 `.zshenv` 同时给非交互 shell 加载 nvm/pyenv。
+
+## kitty
+
+- 共用：`kitty.conf`、`kitty-basic.conf`、`kitty-current-theme.conf`、`kitty-font.conf`、`kitty-keymap.conf`、`*.py`。
+- macOS 专属：`MacConfig/kitty/kitty-macos.conf`（`macos_*` 键）。
+- Linux 专属：`DebianConfig/kitty/kitty-linux.conf`（字体 `postscript_name`、隐藏标题栏、`Ctrl+C/V`、`Alt+S`）。
+- 字体不入库，装法见 `kitty/font/README.md`（`kitty/font/install.sh` 一条命令）。
+
+## fastfetch
+
+`fastfetch/config.jsonc` 两台共用，logo 走 `~/.config/fastfetch/logo.png`（由 install.sh 指向对应 OS 的图片）。`config_1.jsonc` 是备用布局。
+
+## zellij
+
+两台 zellij 版本不同（Mac 0.46 / Debian 0.45），配置不通用，所以按 OS 分家：
+
+- `MacConfig/zellij/`：0.46 配置 + zjstatus 布局；插件不入库，首次或升级后跑 `MacConfig/zellij/fetch-plugins.sh`（`--force` 重下）。
+- `DebianConfig/zellij/`：0.45 自带的 315 行配置，不依赖外部插件。
+
+别名：`zj` / `zjn <名字>` / `zja <名字>` / `zjl` / `zjk`。
+
+## starship / lazygit
+
+单份共用。starship 的 `Mac:` / `Debian:` 标签由 `[env_var]` 读 `OS_LABEL`；lazygit 的 `P` 是"推所有实际存在的远端"。
 
 ## 撤销
 
 ```bash
-rm ~/.config/{zsh,starship,kitty,fastfetch,lazygit,zellij}   # 只删链，不删目标
+rm ~/.config/{zsh,zellij,kitty,fastfetch,lazygit,starship.toml}   # 只删链，不删目标
+rm ~/.zprofile ~/.zshenv 2>/dev/null
 ```
 
-## 说明
+## 换机
 
-- 本目录每个子目录 = `~/.config/<同名>` 的软链目标
-- 字体不入库，装法见 `kitty/font/README.md`（`kitty/font/install.sh` 一条命令）
-- 换机：clone → 跑 `install.sh` → 复制 `secrets.zsh` → 装字体 → 跑 `zellij/fetch-plugins.sh`
+```bash
+git clone <repo> ~/Git/shell
+~/Git/shell/install.sh
+# 复制 secrets.zsh 到 ~/.config/zsh/（chmod 600）
+# 装字体：~/Git/shell/kitty/font/install.sh
+# Mac 跑一次 ~/Git/shell/MacConfig/zellij/fetch-plugins.sh
+```

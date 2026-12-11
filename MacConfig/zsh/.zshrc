@@ -63,6 +63,9 @@ export PATH="/Library/Frameworks/Python.framework/Versions/3.12/bin:${PATH}"
 # Keep terminal applications colorful even when launched from DSH.
 unset NO_COLOR
 
+# starship 提示符的 OS 标签（starship.toml 的 [env_var] 模块读取）
+export OS_LABEL="Mac"
+
 # bat
 export BAT_THEME="Catppuccin Mocha"
 
