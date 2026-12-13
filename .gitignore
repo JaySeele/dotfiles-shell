@@ -10,3 +10,9 @@ fastfetch/logo.png
 
 # zellij 插件二进制（用 MacConfig/zellij/fetch-plugins.sh 按固定版本下载）
 MacConfig/zellij/plugins/*.wasm
+
+# zellij 插件二进制（用 DebianConfig/zellij/fetch-plugins.sh 按固定版本下载）
+DebianConfig/zellij/plugins/*.wasm
+
+# zellij 配置改动前的本地备份
+DebianConfig/zellij/*.bak*
