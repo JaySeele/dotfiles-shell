@@ -201,6 +201,11 @@ alias musst='cd ~/Documents/docker/musicn && docker compose down'
 alias pika='docker-compose -f ~/Documents/docker/pikachu/docker-compose.yml up -d'
 alias pikast='docker stop pikachu pikadb'
 
+# --- rust ---
+alias carc='cls && echo "cargo check" && cargo check'
+alias carn='cls && echo "cargo new" && cargo new'
+alias caru='cls && echo "cargo run" && cargo run'
+
 # yt-dlp-webui
 alias yt='docker-compose -f ~/Documents/docker/yt-dlp-webui/docker-compose.yml up -d'
 alias ytst='docker stop yt-dlp-webui'
@@ -238,9 +243,13 @@ alias soup='source ./.venv/bin/activate'
 alias de='ssh -p 2222 soc@100.67.58.98'
 
 # --- zellij ---
+alias zj='zellij'
+alias zja='zellij attach'
+alias zjd='zellij delete-session'
+alias zjk='zellij kill-session'
+alias zjl='zellij list-sessions'
+alias zjn='zellij -s'
 alias zkill='zellij kill-all-sessions'
-alias zl='zellij attach -c main'
-alias zls='zellij list-sessions'
 
 # ------------------------------
 # Function
