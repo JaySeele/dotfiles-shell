@@ -151,7 +151,7 @@ eval "$(zoxide init zsh)"
 alias a='yazi'
 alias c='clear'
 alias cat='bat'
-alias ch='rr ~/.thumbnails ~/.adobe ~/.ntfstool ~/.playwright-* ~/.dart-tool ~/.immich-photos-sync.log ~/.zsh-defer ~/Temp ~/.zcompdump* 2>/dev/null; echo "✅ 已清理无用缓存"'
+alias cl='clear'
 alias cls='clear'
 alias cp='cp -r'
 alias cz='cat ~/.config/zsh/.zshrc'
@@ -211,24 +211,22 @@ alias gg='lazygit'
 alias lj='echo "luajit" && luajit'
 alias lu='echo "lua" && lua'
 
-# --- python ---
-alias pyrun='echo "uv run python" && uv run python'
-alias soud='echo "deactivate" && deactivate'
-alias soup='echo "source ./.venv/bin/activate" && source ./.venv/bin/activate'
+# --- opencode tui ---
+alias oc='opencode'
 
 # --- rsync (sync) ---
 alias imgo="echo \"immich-go upload\" && immich-go upload from-folder -s http://100.67.58.98:2283 -k \$IMMICH_API_KEY --manage-heic-jpeg StackCoverHEIC $HOME/Pictures/Photos Library.photoslibrary"
 alias musicsyn="echo \"rsync musicn\" && rsync -avz -e \"ssh -p 2222\" soc@100.67.58.98:~/docker/musicn/data/ ~/Music/musicn/"
 
 # --- rust ---
-alias carc='echo "cargo check" && cargo check'
-alias carn='echo "cargo new" && cargo new'
-alias caru='echo "cargo run" && cargo run'
+alias carc='cls && echo "cargo check" && cargo check'
+alias carn='cls && echo "cargo new" && cargo new'
+alias caru='cls && echo "cargo run" && cargo run'
 
 # --- ssh ---
 alias de='echo "ssh debian" && ssh debian'
 alias dlm3u8='echo "ssh debian: dl-m3u8" && ssh soc@100.67.58.98 "/home/soc/bin/dl-m3u8"'
-alias geta='echo "scp debian: ~/downloads/aria2/" && scp soc@100.67.58.98:/home/soc/downloads/aria2/'
+alias geta='echo "scp debian: ~/Downloads/aria2/" && scp soc@100.67.58.98:/home/soc/downloads/'
 alias niri='ssh -p 2222 soc@100.67.58.98 "zsh -ic vnc-fit" >/dev/null 2>&1 || true; echo "TigerVNC → debian:5900"; lsof -tiTCP:5900 -sTCP:LISTEN >/dev/null 2>&1 || ssh -f -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -L 5900:127.0.0.1:5900 -p 2222 soc@100.67.58.98; open -a /Applications/TigerVNC.app --args -FullScreen -FullScreenMode=Current 127.0.0.1:5900'
 
 # --- uv ---
