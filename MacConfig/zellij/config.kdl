@@ -62,6 +62,8 @@ keybinds {
     shared {
         bind "Alt h" "Alt Left" { MoveFocusOrTab "Left"; }
         bind "Alt l" "Alt Right" { MoveFocusOrTab "Right"; }
+        bind "Alt k" "Alt Up" { MoveFocus "Up"; }
+        bind "Alt j" "Alt Down" { MoveFocus "Down"; }
     }
     session {
         // Ctrl o + h：键位速查
