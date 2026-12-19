@@ -4,6 +4,7 @@
 
 export ZSH="/home/soc/.oh-my-zsh"
 ZSH_THEME=""
+zstyle ':omz:update' mode disabled
 
 plugins=(
     zsh-autosuggestions
@@ -241,6 +242,7 @@ alias soup='source ./.venv/bin/activate'
 
 # --- ssh ---
 alias de='ssh -p 2222 soc@100.67.58.98'
+alias mac='ssh -p 22 soc@100.117.171.44'
 
 # --- zellij ---
 alias zj='zellij'
@@ -366,6 +368,21 @@ au() {
     echo "🎉 全部更新完成"
 }
 
+# 从 Mac 拉文件/目录到 Debian（断点续传，断了重跑同一条命令）
+# 用法：dr <mac 路径> [本地目录]   默认落在 ~/Downloads/
+# 走 ssh config 的 mac 主机（端口 22 + 密钥）；源路径带尾斜杠则只拷目录内容
+# --rsync-path：Mac 上非交互 SSH 默认是 /usr/bin/rsync（openrsync），不支持这些参数
+dr() {
+    if (($# < 1)); then
+        print -u2 "用法：dr <mac 路径> [本地目录，默认 ~/Downloads/]"
+        return 1
+    fi
+    local dest="${2:-$HOME/Downloads}"
+    mkdir -p "$dest" || return 1
+    rsync -ah --no-owner --no-group --partial --inplace --info=progress2 --mkpath \
+        --rsync-path=/opt/homebrew/bin/rsync -e "ssh -o Compression=no" "mac:$1" "$dest"
+}
+
 # nvup：拉取 Mac 最新 Neovim 配置，并把 Debian 已装插件对齐到 lock 版本
 # Debian 只是副本：lock 一律跟随 Mac，出现的漂移全部丢弃、不提交
 nvup() {
@@ -392,6 +409,19 @@ nvup() {
     echo "   已丢弃 lock 改动（Debian 侧不提交）。单个重试可执行："
     echo "   cd ~/.local/share/nvim/lazy/<插件名> && git checkout <lock 里该插件的 commit>"
     return 1
+}
+
+# 把文件/目录推到 Mac（断点续传，断了重跑同一条命令）
+# 用法：pr <本地路径> [mac 目录]   默认落到 /Users/soc/Downloads/
+# 远端目录不存在会自动建（--mkpath）；本地路径带尾斜杠则只拷目录内容
+pr() {
+    if (($# < 1)); then
+        print -u2 "用法：pr <本地路径> [mac 目录，默认 /Users/soc/Downloads/]"
+        return 1
+    fi
+    local dest="${2:-/Users/soc/Downloads}"
+    rsync -ah --no-owner --no-group --partial --inplace --info=progress2 --mkpath \
+        --rsync-path=/opt/homebrew/bin/rsync -e "ssh -o Compression=no" "$1" "mac:$dest"
 }
 
 # vnc-fit：远程看桌面时把外接屏 DP-1 降到 1920x1080 并重启 wayvnc（整屏适配 Mac 屏幕）
