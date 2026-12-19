@@ -4,11 +4,11 @@
     "logo": {
         "type": "kitty-direct",
         "source": "~/.config/fastfetch/logo.png",
-        "height": 15,
+        "height": 16,
         "width": 36,
         "padding": {
             "top": 2,
-            "left": 5,
+            "left": 1,
             "right": 0
         }
     },
