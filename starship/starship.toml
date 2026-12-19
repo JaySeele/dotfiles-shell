@@ -124,5 +124,4 @@ format = "[  $time ]($style)"
 # === Character ===
 [character]
 success_symbol = "[ > ](fg:#AEEEEE bold)"
-error_symbol = "[ - ](fg:#ff6b6b bold)"
-# vicmd_symbol = "[ ~ ](fg:#ffd866 bold)"
+error_symbol = "[ > ](fg:#ff6b6b bold)"
