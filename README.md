@@ -75,7 +75,7 @@ export QWEN_API_KEY="..."
 
 ## fastfetch
 
-`fastfetch/config.jsonc` 两台共用，logo 走 `~/.config/fastfetch/logo.png`（由 install.sh 指向对应 OS 的图片）。`config_1.jsonc` 是备用布局。
+`fastfetch/config.jsonc` 两台共用，logo 走 `~/.config/fastfetch/logo.png`（由 install.sh 指向对应 OS 的图片）。
 
 ## zellij
 
