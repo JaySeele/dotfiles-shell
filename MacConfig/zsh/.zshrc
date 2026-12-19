@@ -171,6 +171,7 @@ alias re='sudo reboot'
 alias rr='rm -rf'
 alias rra='rm -rf *'
 alias rrd='find . -name ".DS_Store" -type f -delete'
+alias rrb='find . -name "*.bak*" -type f -delete'
 alias rrg='rm -rf .git'
 alias souz='clear && source ~/.config/zsh/.zshrc'
 alias ss='sudo !!'
@@ -182,6 +183,7 @@ alias zg='cd ~/Git'
 alias zk='cd ~/.config/kitty/'
 alias zm='cd /tmp'
 alias zs='cd /Users/soc/Library/Application\ Support/'
+alias zv="cd /Volumes"
 alias zz='z -'
 alias z1='cd /Users/soc/Applications/.1'
 
@@ -216,7 +218,6 @@ alias oc='opencode'
 
 # --- rsync (sync) ---
 alias imgo="echo \"immich-go upload\" && immich-go upload from-folder -s http://100.67.58.98:2283 -k \$IMMICH_API_KEY --manage-heic-jpeg StackCoverHEIC $HOME/Pictures/Photos Library.photoslibrary"
-alias musicsyn="echo \"rsync musicn\" && rsync -avz -e \"ssh -p 2222\" soc@100.67.58.98:~/docker/musicn/data/ ~/Music/musicn/"
 
 # --- rust ---
 alias carc='cls && echo "cargo check" && cargo check'
@@ -226,7 +227,6 @@ alias caru='cls && echo "cargo run" && cargo run'
 # --- ssh ---
 alias de='echo "ssh debian" && ssh debian'
 alias dlm3u8='echo "ssh debian: dl-m3u8" && ssh soc@100.67.58.98 "/home/soc/bin/dl-m3u8"'
-alias geta='echo "scp debian: ~/Downloads/aria2/" && scp soc@100.67.58.98:/home/soc/downloads/'
 alias niri='ssh -p 2222 soc@100.67.58.98 "zsh -ic vnc-fit" >/dev/null 2>&1 || true; echo "TigerVNC → debian:5900"; lsof -tiTCP:5900 -sTCP:LISTEN >/dev/null 2>&1 || ssh -f -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -L 5900:127.0.0.1:5900 -p 2222 soc@100.67.58.98; open -a /Applications/TigerVNC.app --args -FullScreen -FullScreenMode=Current 127.0.0.1:5900'
 
 # --- uv ---
@@ -363,23 +363,6 @@ brewba() {
         print -u2 "⚠️  brew 未成功的步骤: ${(j: / :)failed}"
         return 1
     fi
-}
-
-# 列出 Debian 远程目录文件（方便复制确切文件名）
-dlls() {
-    ssh debian-home ls -lh "${1:-/home/soc/downloads/aria2/}"
-}
-
-# 从 Debian 拉文件到 Mac（断点续传 + 进度条）
-dlpull() {
-    if [[ -z "$1" ]]; then
-        echo "Usage: dlpull <remote-path> [local-dest]" >&2
-        return 1
-    fi
-    local src="$1"
-    local dest="${2:-$HOME/Downloads/debian-pull/}"
-    mkdir -p "$dest"
-    rsync -avzPs "debian-home:$src" "$dest"
 }
 
 # 从 Debian 拉文件/目录到 Mac（断点续传，断了重跑同一条命令）
