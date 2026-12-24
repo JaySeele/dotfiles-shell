@@ -43,6 +43,9 @@ gen_link() {
 # 1) 按 OS 分家的配置
 link_to "$HOME/.config/zsh"    "$repo_dir/$cfg/zsh"
 link_to "$HOME/.config/zellij" "$repo_dir/$cfg/zellij"
+if [ "$cfg" = MacConfig ]; then
+  link_to "$HOME/.hammerspoon" "$repo_dir/MacConfig/hammerspoon"
+fi
 
 # 2) 两台共用的配置
 link_to "$HOME/.config/kitty"         "$repo_dir/kitty"
