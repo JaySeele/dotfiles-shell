@@ -227,7 +227,7 @@ alias caru='cls && echo "cargo run" && cargo run'
 # --- ssh ---
 alias de='echo "ssh debian" && ssh debian'
 alias dlm3u8='echo "ssh debian: dl-m3u8" && ssh soc@100.67.58.98 "/home/soc/bin/dl-m3u8"'
-alias niri='ssh -p 2222 soc@100.67.58.98 "zsh -ic vnc-fit" >/dev/null 2>&1 || true; echo "TigerVNC → debian:5900"; lsof -tiTCP:5900 -sTCP:LISTEN >/dev/null 2>&1 || ssh -f -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -L 5900:127.0.0.1:5900 -p 2222 soc@100.67.58.98; open -a /Applications/TigerVNC.app --args -FullScreen -FullScreenMode=Current 127.0.0.1:5900'
+alias niri='echo "TigerVNC → debian:5900"; lsof -tiTCP:5900 -sTCP:LISTEN >/dev/null 2>&1 || ssh -f -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -L 5900:127.0.0.1:5900 -p 2222 soc@100.67.58.98; open -a /Applications/TigerVNC.app --args -FullScreen -FullScreenMode=Current 127.0.0.1:5900'
 
 # --- uv ---
 alias ur='echo "uv run" && uv run'
