@@ -1,6 +1,6 @@
 # dotfiles-shell
 
-zsh · starship · kitty · zellij · fastfetch · lazygit · hammerspoon（仅 macOS）
+zsh · starship · kitty · zellij · fastfetch · lazygit · 全局热键（仅 macOS）
 
 两台机器共用一份仓库，但配置按"是否真的因系统而异"分成三层：
 
@@ -12,7 +12,7 @@ starship/               ├── zsh/    ├── zsh/               MacConfig
 lazygit/                ├── kitty/  ├── kitty/
 install.sh              ├── fastfetch/ ├── fastfetch/
                         ├── zellij/ └── zellij/
-                        └── hammerspoon/（仅 macOS）
+                        └── services/（仅 macOS）
 ```
 
 ## 安装 / 重建软链
@@ -35,7 +35,7 @@ install.sh              ├── fastfetch/ ├── fastfetch/
 | `~/.config/starship.toml` | `starship/starship.toml` |
 | `~/.zprofile` | `MacConfig/home/.zprofile` 或 `DebianConfig/home/.zprofile` |
 | `~/.zshenv`（仅 Debian） | `DebianConfig/home/.zshenv` |
-| `~/.hammerspoon`（仅 macOS） | `MacConfig/hammerspoon` |
+| `~/Library/Services/Open kitty.workflow`（仅 macOS） | `MacConfig/services/Open kitty.workflow` |
 
 另外会生成两个**不入库**的入口（换机/换 OS 后重跑脚本即可）：
 
@@ -88,12 +88,14 @@ export QWEN_API_KEY="..."
 
 别名：`zj` / `zjn <名字>` / `zja <名字>` / `zjl` / `zjk`。
 
-## Hammerspoon（仅 macOS）
+## 全局热键（仅 macOS）
 
-`MacConfig/hammerspoon/init.lua` 提供全局热键：`cmd+return` 打开/聚焦 kitty；kitty 已在前台时放行按键，仍走 kitty 的 `cmd+enter` 横分屏。同时开启登录自启。
+`MacConfig/services/Open kitty.workflow` 是一个 Automator 快速操作，`install.sh` 会把它软链到 `~/Library/Services/`，并把系统 Services 快捷键设为 `option+return`：
 
-- 安装：`brew install --cask hammerspoon`
-- 首次使用需在「系统设置 → 隐私与安全性 → 辅助功能」中开启 Hammerspoon，之后执行 `hs -c 'hs.reload()'` 或重启 Hammerspoon。
+- 其他 app 在前台：打开/聚焦 kitty（`open -a kitty`）
+- kitty 在前台：在当前窗口横向分屏（等价于 kitty 的 `cmd+enter`）
+
+动作逻辑在 `MacConfig/services/open-kitty.sh`。首次安装或改动后如快捷键未生效，可在「系统设置 → 键盘 → 键盘快捷键 → 服务」里确认，或注销重登。
 
 ## starship / lazygit
 
@@ -102,7 +104,8 @@ export QWEN_API_KEY="..."
 ## 撤销
 
 ```bash
-rm ~/.config/{zsh,zellij,kitty,fastfetch,lazygit,starship.toml} ~/.hammerspoon   # 只删链，不删目标
+rm ~/.config/{zsh,zellij,kitty,fastfetch,lazygit,starship.toml}   # 只删链，不删目标
+rm ~/Library/Services/"Open kitty.workflow"
 rm ~/.zprofile ~/.zshenv 2>/dev/null
 ```
 
@@ -110,8 +113,7 @@ rm ~/.zprofile ~/.zshenv 2>/dev/null
 
 ```bash
 git clone <repo> ~/Git/shell
-~/Git/shell/install.sh
-# Mac 另需：brew install --cask hammerspoon，并在辅助功能里授权
+~/Git/shell/install.sh   # 含 Mac 全局热键 option+return → kitty
 # 复制 secrets.zsh 到 ~/.config/zsh/（chmod 600）
 # 装字体：~/Git/shell/kitty/font/install.sh
 # Mac 跑一次 ~/Git/shell/MacConfig/zellij/fetch-plugins.sh

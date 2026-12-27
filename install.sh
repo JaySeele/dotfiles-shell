@@ -44,7 +44,14 @@ gen_link() {
 link_to "$HOME/.config/zsh"    "$repo_dir/$cfg/zsh"
 link_to "$HOME/.config/zellij" "$repo_dir/$cfg/zellij"
 if [ "$cfg" = MacConfig ]; then
-  link_to "$HOME/.hammerspoon" "$repo_dir/MacConfig/hammerspoon"
+  # 全局热键 option+return → kitty：Automator 快速操作 + 系统 Services 快捷键
+  link_to "$HOME/Library/Services/Open kitty.workflow" "$repo_dir/MacConfig/services/Open kitty.workflow"
+  defaults write pbs NSServicesStatus -dict-add '"(null) - Open kitty - runWorkflowAsService"' \
+    '{ enabled_context_menu = 1; enabled_services_menu = 1; key_equivalent = "~↩"; presentation_modes = { ServicesMenu = 1; ContextMenu = 1; }; }'
+  killall pbs 2>/dev/null || true
+  /System/Library/CoreServices/pbs -update >/dev/null 2>&1 || true
+  /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u >/dev/null 2>&1 || true
+  printf 'ok     pbs Services shortcut option+return -> Open kitty\n'
 fi
 
 # 2) 两台共用的配置
