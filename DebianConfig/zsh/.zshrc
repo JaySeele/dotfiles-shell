@@ -31,6 +31,9 @@ export PATH="$JAVA_HOME/bin:$PATH"
 # npm
 export PATH="$HOME/.npm-global/bin:$PATH"
 
+# opencode
+export PATH="$HOME/.opencode/bin:$PATH"
+
 # pyenv
 export PYENV_ROOT="$HOME/.pyenv"
 export PATH="$PYENV_ROOT/bin:$PATH"
@@ -236,6 +239,9 @@ alias nv='nvim'
 alias nvk='nv /home/soc/.config/kitty/kitty.conf'
 alias nvz='nv ~/.config/zsh/.zshrc'
 
+# --- opencode tui ---
+alias oc='opencode'
+
 # --- python ---
 alias soud='deactivate'
 alias soup='source ./.venv/bin/activate'
@@ -422,18 +428,6 @@ pr() {
     local dest="${2:-/Users/soc/Downloads}"
     rsync -ah --no-owner --no-group --partial --inplace --info=progress2 --mkpath \
         --rsync-path=/opt/homebrew/bin/rsync -e "ssh -o Compression=no" "$1" "mac:$dest"
-}
-
-# vnc-fit：远程看桌面时把外接屏 DP-1 降到 1920x1080 并重启 wayvnc（整屏适配 Mac 屏幕）
-vnc-fit() {
-    niri msg output DP-1 mode 1920x1080@60 || return 1
-    systemctl --user restart wayvnc.service
-}
-
-# vnc-hd：把外接屏 DP-1 切回 2560x1440@185 并重启 wayvnc（本地使用时恢复高刷）
-vnc-hd() {
-    niri msg output DP-1 mode 2560x1440@184.998 || return 1
-    systemctl --user restart wayvnc.service
 }
 
 # yazi: cd to selected directory on exit
