@@ -35,7 +35,7 @@ install.sh              ├── fastfetch/ ├── fastfetch/
 | `~/.config/starship.toml` | `starship/starship.toml` |
 | `~/.zprofile` | `MacConfig/home/.zprofile` 或 `DebianConfig/home/.zprofile` |
 | `~/.zshenv`（仅 Debian） | `DebianConfig/home/.zshenv` |
-| `~/Library/Services/Open kitty.workflow`（仅 macOS） | `MacConfig/services/Open kitty.workflow` |
+| `~/Library/LaunchAgents/local.kitty-hotkey.plist`（仅 macOS） | 由 `install.sh` 生成（热键工具登录自启） |
 
 另外会生成两个**不入库**的入口（换机/换 OS 后重跑脚本即可）：
 
@@ -90,12 +90,14 @@ export QWEN_API_KEY="..."
 
 ## 全局热键（仅 macOS）
 
-`MacConfig/services/Open kitty.workflow` 是一个 Automator 快速操作，`install.sh` 会把它软链到 `~/Library/Services/`，并把系统 Services 快捷键设为 `option+return`：
+`MacConfig/services/kitty-hotkey.swift` 是自写的极简原生热键工具（Swift/Carbon，无第三方依赖、无需辅助功能权限）。`install.sh` 把它编译到 `~/Library/Application Support/kitty-hotkey/kitty-hotkey`，并写入/加载 `~/Library/LaunchAgents/local.kitty-hotkey.plist` 实现登录自启。
 
-- 其他 app 在前台：打开/聚焦 kitty（`open -a kitty`）
+全局热键 `option+return`：
+
+- 其他 app 在前台：打开/聚焦 kitty
 - kitty 在前台：在当前窗口横向分屏（等价于 kitty 的 `cmd+enter`）
 
-动作逻辑在 `MacConfig/services/open-kitty.sh`。首次安装或改动后如快捷键未生效，可在「系统设置 → 键盘 → 键盘快捷键 → 服务」里确认，或注销重登。
+运行日志在 `~/Library/Logs/kitty-hotkey.log`。改源码后重跑 `install.sh` 即可重编译并重启服务（也可直接运行 `kitty-hotkey --once` 测试动作）。
 
 ## starship / lazygit
 
@@ -105,15 +107,17 @@ export QWEN_API_KEY="..."
 
 ```bash
 rm ~/.config/{zsh,zellij,kitty,fastfetch,lazygit,starship.toml}   # 只删链，不删目标
-rm ~/Library/Services/"Open kitty.workflow"
 rm ~/.zprofile ~/.zshenv 2>/dev/null
+launchctl bootout "gui/$(id -u)/local.kitty-hotkey" 2>/dev/null
+rm -f ~/Library/LaunchAgents/local.kitty-hotkey.plist
+rm -rf ~/Library/"Application Support"/kitty-hotkey ~/Library/Logs/kitty-hotkey.log
 ```
 
 ## 换机
 
 ```bash
 git clone <repo> ~/Git/shell
-~/Git/shell/install.sh   # 含 Mac 全局热键 option+return → kitty
+~/Git/shell/install.sh   # 含 Mac 全局热键 option+return → kitty（编译并加载 LaunchAgent）
 # 复制 secrets.zsh 到 ~/.config/zsh/（chmod 600）
 # 装字体：~/Git/shell/kitty/font/install.sh
 # Mac 跑一次 ~/Git/shell/MacConfig/zellij/fetch-plugins.sh

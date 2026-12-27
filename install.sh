@@ -44,14 +44,44 @@ gen_link() {
 link_to "$HOME/.config/zsh"    "$repo_dir/$cfg/zsh"
 link_to "$HOME/.config/zellij" "$repo_dir/$cfg/zellij"
 if [ "$cfg" = MacConfig ]; then
-  # 全局热键 option+return → kitty：Automator 快速操作 + 系统 Services 快捷键
-  link_to "$HOME/Library/Services/Open kitty.workflow" "$repo_dir/MacConfig/services/Open kitty.workflow"
-  defaults write pbs NSServicesStatus -dict-add '"(null) - Open kitty - runWorkflowAsService"' \
-    '{ enabled_context_menu = 1; enabled_services_menu = 1; key_equivalent = "~↩"; presentation_modes = { ServicesMenu = 1; ContextMenu = 1; }; }'
-  killall pbs 2>/dev/null || true
-  /System/Library/CoreServices/pbs -update >/dev/null 2>&1 || true
-  /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u >/dev/null 2>&1 || true
-  printf 'ok     pbs Services shortcut option+return -> Open kitty\n'
+  # 全局热键 option+return → kitty：自写极简原生工具（LaunchAgent 常驻）
+  hotkey_src="$repo_dir/MacConfig/services/kitty-hotkey.swift"
+  hotkey_bin="$HOME/Library/Application Support/kitty-hotkey/kitty-hotkey"
+  hotkey_agent="$HOME/Library/LaunchAgents/local.kitty-hotkey.plist"
+  if command -v swiftc >/dev/null 2>&1; then
+    if [ ! -x "$hotkey_bin" ] || [ "$hotkey_src" -nt "$hotkey_bin" ]; then
+      mkdir -p "$(dirname "$hotkey_bin")"
+      swiftc -O "$hotkey_src" -o "$hotkey_bin"
+      printf 'build  %s\n' "$hotkey_bin"
+    fi
+    mkdir -p "$(dirname "$hotkey_agent")"
+    cat > "$hotkey_agent" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>local.kitty-hotkey</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>$hotkey_bin</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>LimitLoadToSessionType</key>
+  <string>Aqua</string>
+</dict>
+</plist>
+PLIST
+    launchctl bootout "gui/$(id -u)/local.kitty-hotkey" >/dev/null 2>&1 || true
+    launchctl bootstrap "gui/$(id -u)" "$hotkey_agent" >/dev/null 2>&1 || true
+    launchctl enable "gui/$(id -u)/local.kitty-hotkey" >/dev/null 2>&1 || true
+    printf 'ok     launch agent local.kitty-hotkey (option+return -> kitty)\n'
+  else
+    printf 'warn   swiftc 不存在，跳过热键工具编译（xcode-select --install）\n'
+  fi
 fi
 
 # 2) 两台共用的配置
